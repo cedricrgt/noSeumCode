@@ -2288,3 +2288,34 @@ Les modifications CSS et JS en production n'étaient pas prises en compte par le
 4. **Sécurité & Hygiène (`frontend/.htaccess`, `frontend/styles/bundle.css`)** :
    - Mise à jour de la règle `<FilesMatch>` dans `.htaccess` pour bloquer tout accès HTTP direct à l'ensemble des scripts `build*`.
    - Ajout d'un bandeau de dépréciation explicite dans `bundle.css` pour proscrire toute modification directe sur ce fichier orphelin.
+
+## 2026-11-30 | Conversation: 1c19e84a-94ef-447e-9547-b5eabaf1ba40
+
+**Type**: UI/UX & Demo Sandbox — Demo notice modal with Stripe test instructions
+**Auteur**: Antigravity (Agent IA)
+**Branche**: `feat/demo-modal-stripe-test-notice`
+
+### Problème résolu :
+Les visiteurs et recruteurs découvrant le site en démonstration ne savaient pas que l'ensemble des fonctionnalités (authentification, assignation de rôles Discord, commandes et checkout Stripe) étaient pleinement fonctionnelles en environnement sandbox, ni avec quels identifiants de test effectuer une simulation d'achat sans carte bancaire réelle.
+
+### Réalisations :
+1. **Composant Modale Popover (`frontend/partials/popovers-shared.html`)** :
+   - Ajout de la modale `#demo-popover` (popover="manual") respectant le design system Cyber Dark (bordures vertes néon, badge d'avertissement, typographie bangers/poppins).
+   - Mise en avant des capacités du bac à sable : Inscription/OAuth2, synchronisation Discord automatique, et paiement Stripe en mode test.
+   - Bloc carte de test Stripe stylisé affichant `4242 4242 4242 4242`, date d'expiration future libre, et CVC libre, avec bouton de copie en 1 clic et feedback visuel accessible (`aria-live`).
+   - Case à cocher "Ne plus afficher ce message" pour mémorisation de l'exclusion dans `localStorage`.
+2. **Déclencheur d'Accès Permanent (`frontend/partials/footer.html`)** :
+   - Ajout d'un lien d'action dans le pied de page ("Mode Démo & Carte Test") et binding du clic sur l'indicateur `#dev-env-indicator` pour réouvrir la modale à volonté à tout moment.
+3. **Logique JavaScript (`frontend/js/header.js`)** :
+   - Implémentation de `initDemoModal()`, `openDemoModal()`, `closeDemoModal()`, `copyDemoCardNumber()`.
+   - Affichage automatique fluide à l'arrivée (délai de 600ms) conditionné à l'absence de flag dans `sessionStorage` (`noseum_demo_modal_seen`) ou `localStorage` (`noseum_demo_modal_dismissed`).
+   - Fallback de copie sécurisé via `navigator.clipboard` avec bascule `document.execCommand` si clipboard non disponible.
+4. **Styles Dédiés (`frontend/styles/components/popover.css`)** :
+   - Classes CSS dédiées : `.demo-popover-box`, `.demo-features-grid`, `.demo-feature-item`, `.demo-card-box`, `.demo-copy-btn`, avec support responsive complet pour mobiles (padding et typographie ajustés).
+5. **Tests E2E Playwright (`e2e/tests/demo-modal.spec.js`)** :
+   - Validation de l'apparition automatique au premier chargement.
+   - Validation de la persistance de fermeture en session et réouverture via le footer.
+   - Validation de la copie du numéro de carte avec retour d'état visuel.
+6. **Rebuild & Cache-busting** :
+   - Recompilation des bundles minifiés (`node build.js`, `node build-static.js`).
+   - Exécution du cache-busting automatique (`node build-cache-bust.js`).
