@@ -136,6 +136,7 @@ async function loadPartials() {
     setActiveNavLink();
     checkUserAuthHeader();
     initPromoPopup();
+    initDemoModal();
     updateHeaderHeightVar();
   } catch (error) {
     console.error("Error loading partials:", error);
@@ -1768,6 +1769,128 @@ function initPromoPopup() {
   });
 }
 
+let isDemoModalInitialized = false;
+
+function fallbackCopy(text, callback) {
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    document.execCommand("copy");
+    if (callback) callback();
+  } catch (_) {}
+  document.body.removeChild(textarea);
+}
+
+function initDemoModal() {
+  const modal = document.getElementById("demo-popover");
+  if (!modal || isDemoModalInitialized) return;
+  isDemoModalInitialized = true;
+
+  modal.addEventListener("toggle", (event) => {
+    if (event.newState === "closed") {
+      try {
+        sessionStorage.setItem("noseum_demo_modal_seen", "true");
+        const checkbox = document.getElementById("demo-never-show-again");
+        if (checkbox && checkbox.checked) {
+          localStorage.setItem("noseum_demo_modal_dismissed", "true");
+        }
+      } catch (_) {}
+    }
+  });
+
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) {
+      closeDemoModal(false);
+    }
+  });
+
+  try {
+    const permanentlyDismissed = localStorage.getItem("noseum_demo_modal_dismissed") === "true";
+    const sessionSeen = sessionStorage.getItem("noseum_demo_modal_seen") === "true";
+    if (!permanentlyDismissed && !sessionSeen) {
+      setTimeout(() => {
+        openDemoModal();
+      }, 600);
+    }
+  } catch (_) {}
+}
+
+window.openDemoModal = function() {
+  const modal = document.getElementById("demo-popover");
+  if (!modal) return;
+
+  document.querySelectorAll("[popover]").forEach((p) => {
+    if (p !== modal && p.matches && p.matches(":popover-open") && typeof p.hidePopover === "function") {
+      try {
+        p.hidePopover();
+      } catch (_) {}
+    }
+  });
+
+  if (typeof modal.showPopover === "function" && !modal.matches(":popover-open")) {
+    try {
+      modal.showPopover();
+    } catch (_) {
+      modal.style.display = "flex";
+    }
+  } else {
+    modal.style.display = "flex";
+  }
+};
+
+window.closeDemoModal = function(permanentlyDismiss = false) {
+  const modal = document.getElementById("demo-popover");
+  const checkbox = document.getElementById("demo-never-show-again");
+
+  try {
+    sessionStorage.setItem("noseum_demo_modal_seen", "true");
+    if (permanentlyDismiss || (checkbox && checkbox.checked)) {
+      localStorage.setItem("noseum_demo_modal_dismissed", "true");
+    }
+  } catch (_) {}
+
+  if (!modal) return;
+  if (typeof modal.hidePopover === "function" && modal.matches && modal.matches(":popover-open")) {
+    try {
+      modal.hidePopover();
+    } catch (_) {
+      modal.style.display = "none";
+    }
+  } else {
+    modal.style.display = "none";
+  }
+};
+
+window.copyDemoCardNumber = function() {
+  const cardDigits = document.getElementById("demo-card-digits");
+  const copyBtnText = document.getElementById("demo-copy-text");
+  if (!cardDigits) return;
+
+  const textToCopy = cardDigits.textContent.replace(/\s+/g, "");
+
+  const onCopied = () => {
+    if (copyBtnText) {
+      const originalText = copyBtnText.textContent;
+      copyBtnText.textContent = "Copié !";
+      setTimeout(() => {
+        copyBtnText.textContent = originalText;
+      }, 2000);
+    }
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(textToCopy).then(onCopied).catch(() => {
+      fallbackCopy(textToCopy, onCopied);
+    });
+  } else {
+    fallbackCopy(textToCopy, onCopied);
+  }
+};
+
 function initScrollEffect() {
   const header = document.querySelector(".header");
   if (!header) return;
@@ -1790,6 +1913,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadPartials();
   initScrollEffect();
   initBurgerMenuScroll();
+  initDemoModal();
 });
 
 
