@@ -2300,22 +2300,22 @@ Les visiteurs et recruteurs découvrant le site en démonstration ne savaient pa
 
 ### Réalisations :
 1. **Composant Modale Popover (`frontend/partials/popovers-shared.html`)** :
-   - Ajout de la modale `#demo-popover` (popover="manual") respectant le design system Cyber Dark (bordures vertes néon, badge d'avertissement, typographie bangers/poppins).
+   - Ajout de la modale `#demo-popover` (attribut `popover` natif supportant la fermeture clavier `Escape`) respectant le design system Cyber Dark (bordures vertes néon, badge d'avertissement, typographie bangers/poppins).
    - Mise en avant des capacités du bac à sable : Inscription/OAuth2, synchronisation Discord automatique, et paiement Stripe en mode test.
-   - Bloc carte de test Stripe stylisé affichant `4242 4242 4242 4242`, date d'expiration future libre, et CVC libre, avec bouton de copie en 1 clic et feedback visuel accessible (`aria-live`).
-   - Case à cocher "Ne plus afficher ce message" pour mémorisation de l'exclusion dans `localStorage`.
+   - Bloc carte de test Stripe stylisé affichant `4242 4242 4242 4242`, date d'expiration future libre, CVC libre et nom libre, avec bouton de copie en 1 clic et attribut `aria-live="polite"` sur `#demo-copy-text`.
+   - Case à cocher "Ne plus afficher ce message" pour mémorisation réversible de l'exclusion dans `localStorage`.
 2. **Déclencheur d'Accès Permanent (`frontend/partials/footer.html`)** :
-   - Ajout d'un lien d'action dans le pied de page ("Mode Démo & Carte Test") et binding du clic sur l'indicateur `#dev-env-indicator` pour réouvrir la modale à volonté à tout moment.
+   - Ajout d'un lien d'action dans le pied de page ("Mode Démo & Carte Test") et support souris + clavier WCAG (`role="button"`, `tabindex="0"`, `Enter`/`Space`) sur l'indicateur `#dev-env-indicator` pour réouvrir la modale à tout moment.
 3. **Logique JavaScript (`frontend/js/header.js`)** :
-   - Implémentation de `initDemoModal()`, `openDemoModal()`, `closeDemoModal()`, `copyDemoCardNumber()`.
+   - Implémentation de `initDemoModal()`, `openDemoModal()`, `closeDemoModal()`, `syncDemoModalStorageOnClose()` et `copyDemoCardNumber()`.
+   - Synchronisation bidirectionnelle de `#demo-never-show-again` avec `localStorage` (`noseum_demo_modal_dismissed`) permettant de révoquer l'exclusion permanente.
+   - Protection anti-concurrence du timer `demoCopyResetTimer` pour garantir la restauration du libellé `"Copier"` même en cas de double-clic rapide.
    - Affichage automatique fluide à l'arrivée (délai de 600ms) conditionné à l'absence de flag dans `sessionStorage` (`noseum_demo_modal_seen`) ou `localStorage` (`noseum_demo_modal_dismissed`).
    - Fallback de copie sécurisé via `navigator.clipboard` avec bascule `document.execCommand` si clipboard non disponible.
 4. **Styles Dédiés (`frontend/styles/components/popover.css`)** :
    - Classes CSS dédiées : `.demo-popover-box`, `.demo-features-grid`, `.demo-feature-item`, `.demo-card-box`, `.demo-copy-btn`, avec support responsive complet pour mobiles (padding et typographie ajustés).
-5. **Tests E2E Playwright (`e2e/tests/demo-modal.spec.js`)** :
-   - Validation de l'apparition automatique au premier chargement.
-   - Validation de la persistance de fermeture en session et réouverture via le footer.
-   - Validation de la copie du numéro de carte avec retour d'état visuel.
+5. **Tests E2E Playwright Durcis (`e2e/tests/demo-modal.spec.js`)** :
+   - Suppression de tout branchement conditionnel tolérant (`if (isVisible)`).
+   - 5 scénarios déterministes validés au vert : apparition automatique et non-réouverture après `page.reload()` + navigation inter-pages (`sessionStorage`), persistance inter-sessions et révocation (`localStorage`), fermeture par bouton croix (`×`) et touche `Escape`, réouverture via footer et `#dev-env-indicator` (souris et clavier `Enter`), lecture effective du presse-papier (`navigator.clipboard.readText() === '4242424242424242'`) et résilience au double-clic rapide.
 6. **Rebuild & Cache-busting** :
-   - Recompilation des bundles minifiés (`node build.js`, `node build-static.js`).
-   - Exécution du cache-busting automatique (`node build-cache-bust.js`).
+   - Recompilation des bundles minifiés (`node build.js`, `node build-static.js`) et cache-busting automatique (`node build-cache-bust.js`).
