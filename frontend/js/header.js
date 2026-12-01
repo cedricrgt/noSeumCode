@@ -1770,6 +1770,7 @@ function initPromoPopup() {
 }
 
 let isDemoModalInitialized = false;
+let demoCopyResetTimer = null;
 
 function fallbackCopy(text, callback) {
   const textarea = document.createElement("textarea");
@@ -1785,6 +1786,18 @@ function fallbackCopy(text, callback) {
   document.body.removeChild(textarea);
 }
 
+function syncDemoModalStorageOnClose(permanentlyDismiss = false) {
+  try {
+    sessionStorage.setItem("noseum_demo_modal_seen", "true");
+    const checkbox = document.getElementById("demo-never-show-again");
+    if (permanentlyDismiss || (checkbox && checkbox.checked)) {
+      localStorage.setItem("noseum_demo_modal_dismissed", "true");
+    } else if (checkbox && !checkbox.checked) {
+      localStorage.removeItem("noseum_demo_modal_dismissed");
+    }
+  } catch (_) {}
+}
+
 function initDemoModal() {
   const modal = document.getElementById("demo-popover");
   if (!modal || isDemoModalInitialized) return;
@@ -1792,13 +1805,7 @@ function initDemoModal() {
 
   modal.addEventListener("toggle", (event) => {
     if (event.newState === "closed") {
-      try {
-        sessionStorage.setItem("noseum_demo_modal_seen", "true");
-        const checkbox = document.getElementById("demo-never-show-again");
-        if (checkbox && checkbox.checked) {
-          localStorage.setItem("noseum_demo_modal_dismissed", "true");
-        }
-      } catch (_) {}
+      syncDemoModalStorageOnClose(false);
     }
   });
 
@@ -1823,6 +1830,13 @@ window.openDemoModal = function() {
   const modal = document.getElementById("demo-popover");
   if (!modal) return;
 
+  try {
+    const checkbox = document.getElementById("demo-never-show-again");
+    if (checkbox) {
+      checkbox.checked = localStorage.getItem("noseum_demo_modal_dismissed") === "true";
+    }
+  } catch (_) {}
+
   document.querySelectorAll("[popover]").forEach((p) => {
     if (p !== modal && p.matches && p.matches(":popover-open") && typeof p.hidePopover === "function") {
       try {
@@ -1844,14 +1858,7 @@ window.openDemoModal = function() {
 
 window.closeDemoModal = function(permanentlyDismiss = false) {
   const modal = document.getElementById("demo-popover");
-  const checkbox = document.getElementById("demo-never-show-again");
-
-  try {
-    sessionStorage.setItem("noseum_demo_modal_seen", "true");
-    if (permanentlyDismiss || (checkbox && checkbox.checked)) {
-      localStorage.setItem("noseum_demo_modal_dismissed", "true");
-    }
-  } catch (_) {}
+  syncDemoModalStorageOnClose(permanentlyDismiss);
 
   if (!modal) return;
   if (typeof modal.hidePopover === "function" && modal.matches && modal.matches(":popover-open")) {
@@ -1874,10 +1881,13 @@ window.copyDemoCardNumber = function() {
 
   const onCopied = () => {
     if (copyBtnText) {
-      const originalText = copyBtnText.textContent;
+      if (demoCopyResetTimer) {
+        clearTimeout(demoCopyResetTimer);
+      }
       copyBtnText.textContent = "Copié !";
-      setTimeout(() => {
-        copyBtnText.textContent = originalText;
+      demoCopyResetTimer = setTimeout(() => {
+        copyBtnText.textContent = "Copier";
+        demoCopyResetTimer = null;
       }, 2000);
     }
   };
